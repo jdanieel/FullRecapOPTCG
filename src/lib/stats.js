@@ -4,7 +4,14 @@ export const TYPE_LABEL = {
   extra_grand_battle: 'Extra Grand Battles',
   championship_finals: 'Championship Finals',
   lcq: 'Last Chance Qualifiers',
-  flame_flame: 'Flame-Flame Fruit Coliseum'
+  flame_flame: 'Flame-Flame Fruit Coliseum',
+  store_championship: 'Store Championships',
+  store_event: 'Store-level events',
+  pre_regional: 'Pre-Regionals',
+  release: 'Release events',
+  side_event: 'Side events',
+  online: 'Online events',
+  other: 'Locals & other'
 };
 
 export function finishCounts(events) {

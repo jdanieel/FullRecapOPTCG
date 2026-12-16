@@ -1,7 +1,19 @@
 import { listMyEvents, getHistory } from './tcgplus.js';
 import { recapCandidate } from './classify.js';
 
-export const RECAP_VERSION = 1;
+export const RECAP_VERSION = 2;
+const SETTLED_AFTER_DAYS = 30;
+const MAX_FAILURES_WITHOUT_SUCCESS = 5;
+
+function dayFrom(date, offset) {
+  return new Date(date.getTime() + offset * 86400000).toISOString().slice(0, 10);
+}
+
+// One unreadable old event must not block the rest of the history. Network loss,
+// an expired sign-in and an overloaded server still stop the sync.
+function isEventProblem(error) {
+  return error?.kind === 'changed' || (error?.kind === 'unknown' && ![429, 503].includes(error.status));
+}
 
 function stopReason(signal) {
   return signal.reason instanceof Error ? signal.reason : new DOMException('Sync stopped', 'AbortError');
@@ -49,8 +61,8 @@ function uniqueById(items) {
   return [...new Map(items.map((item) => [item.id, item])).values()];
 }
 
-function newnessCheck(previous, year) {
-  if (!previous?.sync?.lastSuccessAt || previous.year !== year) return () => false;
+function newnessCheck(previous) {
+  if (!previous?.sync?.lastSuccessAt) return () => false;
   const previousWasComplete = previous.syncedAt === previous.sync.lastSuccessAt;
   const known = new Set(
     (previous.events ?? []).filter((e) => previousWasComplete || !e.isNew).map((e) => e.id)
@@ -60,7 +72,6 @@ function newnessCheck(previous, year) {
 
 export async function runSync({
   token,
-  year,
   previous = null,
   fetchImpl = globalThis.fetch,
   delayMs = 700,
@@ -69,12 +80,20 @@ export async function runSync({
   playerName,
   now = () => new Date()
 }) {
-  const sameYear = previous?.year === year;
-  const previousEvents = sameYear ? (previous.events ?? []) : [];
+  const previousEvents = previous?.events ?? [];
+  const previousById = new Map(previousEvents.map((e) => [e.id, e]));
+  const settledBefore = dayFrom(now(), -SETTLED_AFTER_DAYS);
+  const lastDay = dayFrom(now(), 1);
   const reusable = new Map(
-    previousEvents.filter((e) => e.rank != null && e.rounds?.length > 0).map((e) => [e.id, e])
+    previousEvents
+      .filter((e) => e.rounds?.length > 0 && (e.rank != null || e.date < settledBefore))
+      .map((e) => [e.id, e])
   );
-  const isNew = newnessCheck(previous, year);
+  // Older events with no rounds: keeping their ids avoids requesting them on every sync.
+  const emptyIds = new Set(previous?.emptyIds ?? []);
+  const isNew = newnessCheck(previous);
+  let skipped = 0;
+  let succeeded = false;
   const pace = pacer(delayMs, signal);
   const played = [];
   const processed = new Set();
@@ -83,7 +102,6 @@ export async function runSync({
   const report = () => onProgress?.({ done: processed.size, total: candidates?.length ?? 0 });
 
   const storedRecap = () => ({
-    year: previous?.year ?? year,
     syncedAt: previous?.syncedAt ?? null,
     events: previous?.events ?? []
   });
@@ -92,7 +110,6 @@ export async function runSync({
     const candidateIds = new Set(candidates.map((c) => c.id));
     const kept = previousEvents.filter((e) => candidateIds.has(e.id) && !processed.has(e.id));
     return {
-      year,
       syncedAt: at,
       events: [...played, ...kept].map((e) => ({ ...e, isNew: isNew(e.id) })).sort(byDate)
     };
@@ -100,20 +117,22 @@ export async function runSync({
 
   const build = (outcome, error) => {
     const at = now().toISOString();
-    const base = { version: RECAP_VERSION, playerName: playerName ?? previous?.playerName ?? null };
-    const counts = { done: processed.size, total: candidates?.length ?? 0 };
+    const base = {
+      version: RECAP_VERSION,
+      playerName: playerName ?? previous?.playerName ?? null,
+      emptyIds: [...emptyIds]
+    };
+    const counts = { done: processed.size, total: candidates?.length ?? 0, skipped };
     if (outcome === 'complete') {
       const events = played.map((e) => ({ ...e, isNew: isNew(e.id) })).sort(byDate);
       return {
         ...base,
-        year,
         syncedAt: at,
         events,
         sync: { state: 'idle', ...counts, error: null, lastSuccessAt: at, keptCount: events.length }
       };
     }
-    const mayReplaceStored = sameYear || !(previous?.events?.length > 0);
-    const merged = mayReplaceStored && processed.size > 0 ? mergedRecap(at) : null;
+    const merged = processed.size > 0 ? mergedRecap(at) : null;
     const partial = merged?.events.length > 0 ? merged : storedRecap();
     const kind = error?.kind ?? 'unknown';
     const state =
@@ -140,18 +159,30 @@ export async function runSync({
     candidates = uniqueById(
       listed
         .filter(isObject)
-        .map((e) => recapCandidate(e, year))
-        .filter(Boolean)
-    ).sort(byDate);
+        .map(recapCandidate)
+        .filter((e) => e && e.date <= lastDay)
+    )
+      .sort(byDate)
+      .reverse();
     report();
     for (const candidate of candidates) {
       if (signal?.aborted) throw stopReason(signal);
       let history = reusable.get(candidate.id);
-      if (!history) {
+      if (history) succeeded = true;
+      else if (!emptyIds.has(candidate.id)) {
         await pace();
-        history = await getHistory(token, candidate.id, { fetchImpl, signal });
+        try {
+          history = await getHistory(token, candidate.id, { fetchImpl, signal });
+          succeeded = true;
+        } catch (error) {
+          if (signal?.aborted || !isEventProblem(error)) throw error;
+          skipped += 1;
+          if (!succeeded && skipped >= MAX_FAILURES_WITHOUT_SUCCESS) throw error;
+          history = previousById.get(candidate.id);
+        }
+        if (history?.rounds.length === 0 && candidate.date < settledBefore) emptyIds.add(candidate.id);
       }
-      if (history.rounds.length > 0) {
+      if (history?.rounds.length > 0) {
         played.push({ ...candidate, rank: history.rank, rounds: [...history.rounds] });
       }
       processed.add(candidate.id);

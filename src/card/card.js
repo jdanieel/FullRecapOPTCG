@@ -1,4 +1,7 @@
 import { getResults, onResultsChange } from '../lib/drops.js';
+import { ALL_TIME, periodLabel, periodSlug } from '../lib/period.js';
+import { mountPeriodPicker } from '../shared/period-picker.js';
+import { TYPE_LABEL } from '../lib/stats.js';
 import { renderCard, describeCard, cropBackground } from './render-card.js';
 
 const DOWNLOAD_URL_LIFETIME_MS = 10000;
@@ -13,26 +16,51 @@ const fileInput = document.getElementById('background-file');
 const choose = document.getElementById('choose-background');
 const reset = document.getElementById('reset-background');
 let background = null;
+const typeSelect = document.getElementById('card-type');
 let recap = null;
+// My stats opens the card with ?type=... to keep the type selected there.
+let type = new URLSearchParams(location.search).get('type') ?? 'all';
+let shown = [];
 let nameEdited = false;
 let latestRender = Promise.resolve();
 
-function cardYear() {
-  return recap?.year ?? new Date().getFullYear();
+const updatePicker = mountPeriodPicker(document.getElementById('period'));
+
+function period() {
+  return recap?.period ?? ALL_TIME;
 }
 
 function fileName() {
-  return `recap-${cardYear()}.png`;
+  return `recap-${periodSlug(period())}${type === 'all' ? '' : '-' + type}.png`;
+}
+
+function cardLabel() {
+  const label = periodLabel(period());
+  return type === 'all' ? label : `${label} · ${TYPE_LABEL[type]}`;
+}
+
+// Lists only types with events in the period; falls back to all if the chosen one has none.
+function applyType() {
+  const events = recap?.events ?? [];
+  const types = Object.keys(TYPE_LABEL).filter((key) => events.some((event) => event.type === key));
+  if (!types.includes(type)) type = 'all';
+  typeSelect.replaceChildren(
+    ...['all', ...types].map((key) => new Option(key === 'all' ? 'All events' : TYPE_LABEL[key], key))
+  );
+  typeSelect.value = type;
+  shown = type === 'all' ? events : events.filter((event) => event.type === type);
 }
 
 function render() {
-  const input = { playerName: nameInput.value, year: cardYear(), events: recap?.events ?? [], background };
+  const input = { playerName: nameInput.value, label: cardLabel(), events: shown, background };
   canvas.setAttribute('aria-label', describeCard(input));
   latestRender = renderCard(canvas, input);
 }
 
 function applyRecap(next) {
   recap = next ?? null;
+  updatePicker({ period: period(), years: recap?.years ?? [] });
+  applyType();
   if (!nameEdited) nameInput.value = recap?.playerName ?? '';
   render();
 }
@@ -124,6 +152,12 @@ fileInput.addEventListener('change', async () => {
   }
 });
 
+typeSelect.addEventListener('change', () => {
+  type = typeSelect.value;
+  applyType();
+  clearStatus();
+  render();
+});
 nameInput.addEventListener('input', () => {
   nameEdited = true;
   clearStatus();

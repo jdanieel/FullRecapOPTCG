@@ -1,6 +1,8 @@
-# Recap privacy policy
+# Full Recap OPTCG privacy policy
 
-Recap is a desktop extension for Chrome and Firefox that builds a yearly recap of your own Bandai TCG+ tournament history. Recap is not affiliated with Bandai.
+Full Recap OPTCG is a modified version of Recap. In this policy, "Recap" means this modified version.
+
+Recap is a desktop extension for Chrome and Firefox that builds a recap of your own Bandai TCG+ tournament history. Recap is not affiliated with Bandai.
 
 ## The short version
 
@@ -14,9 +16,9 @@ Your data stays in your browser. Recap has no server, no account, no analytics a
 ## What Recap keeps, and where
 
 - **Token and display name**: in `storage.session`, which lives in memory and is cleared when you close the browser. The token is never written to disk by Recap, never logged, and never sent anywhere except api.bandai-tcg-plus.com.
-- **Your recap**: in `storage.local` on your computer. For each counted event: its id, date, name, type, city, region, country, organizer, your final rank, and one letter per round (win, loss, draw or bye). Also your display name and when you last synced. When a new year starts, the previous year's recap is kept alongside it, unchanged.
-- **Drop and attendance adjustments** are stored separately in `storage.local` by display name, year and event ID. Recap saves whether you attended and the last round you selected until you remove the drop or clear extension data. Adjustments stay on this device.
-- **Not kept**: opponent names, opponent membership numbers, your membership number, your password, or anything about events that do not count towards the recap. Opponent details in TCG+ responses are discarded as soon as each response is read.
+- **Your recap**: in `storage.local` on your computer. For each One Piece event with at least one round played, from any year: its id, date, name, type, city, region, country, organizer, your final rank, and one letter per round (win, loss, draw or bye). Also your display name and when you last synced. Also the ids of older events with no rounds, so they are not requested again, and the period you selected.
+- **Drop and attendance adjustments** are stored separately in `storage.local` by display name and event ID. Recap saves whether you attended and the last round you selected until you remove the drop or clear extension data. Adjustments stay on this device.
+- **Not kept**: opponent names, opponent membership numbers, your membership number, your password, or details of other games' events. Opponent details in TCG+ responses are discarded as soon as each response is read.
 
 ## What Recap sends
 

@@ -1,12 +1,27 @@
-# Recap
+# Full Recap OPTCG
 
-**Your year in the One Piece Card Game, round by round.**
+**Your whole One Piece Card Game history, round by round.**
+
+> [!NOTE]
+> This is an unofficial, modified version of [Recap](https://github.com/flxwfps/Recap) 1.0.0 by [flxwfps](https://github.com/flxwfps), shared under the same MIT License. It is not maintained or endorsed by the original author. Please report problems with this version here, not in the original project.
+
+## What is different from Recap
+
+- **Every event type**: locals, release events, store championships, online events and the rest, not only major tournaments.
+- **Every year** that TCG+ returns for your account, not only the current one.
+- **Period filter**: pick all time, a year or custom dates. Stats, card, season story, popup and CSV all follow it.
+- **Event type filter on the card.**
+- An event that TCG+ can't return no longer stops the whole sync.
+
+The extension requests the same data from the same Bandai server, with the same browser permissions, as the original.
+
+## About
 
 Recap turns your Bandai TCG+ history into a season map, a breakdown of your results, and a card you can share. It runs in desktop Chrome and Firefox. You only need your existing TCG+ account.
 
 ## Install Recap
 
-**[Download v1.0.0](https://github.com/flxwfps/Recap/archive/refs/tags/v1.0.0.zip)** · **[Chrome](#install-in-chrome)** · **[Firefox](#install-in-firefox)** · [See screenshots](#explore-your-season)
+**[Download the latest version](https://github.com/jdanieel/FullRecapOPTCG/archive/refs/heads/main.zip)** · **[Chrome](#install-in-chrome)** · **[Firefox](#install-in-firefox)** · [See screenshots](#explore-your-season)
 
 > [!IMPORTANT]
 > **Recap can sync automatically when you visit TCG+ while signed in.** It reads your display name and uses your existing sign-in token to request results from Bandai. Results stay in your browser profile after sign-out. Use a separate profile for each player. [Read the privacy policy](PRIVACY.md).
@@ -38,25 +53,31 @@ Desktop Firefox 140 or newer
 
 Open or refresh [Bandai TCG+](https://www.bandai-tcg-plus.com/), sign in, and open **Recap** from the Extensions menu. If your results are more than 10 minutes old, visiting TCG+ starts a new sync. You can also choose **Sync now** after the cooldown.
 
+The first sync reads your full history at no more than one event every 0.7 seconds, so it can take a few minutes. Keep the browser open until it finishes.
+
 ## Explore your season
+
+The screenshots below are from the original Recap.
 
 ![A 2026 recap card showing a 104–54 record, a 65.8% win rate and three top finishes](docs/card.png)
 
-- **My stats** shows every round. Filter by event type, review your finishes, or export a CSV.
+- **My stats** shows every round. Filter by period and event type, review your finishes, or export a CSV.
 - **Season story** maps your tournament stops and shows how your win rate changes from round to round. Use the arrow keys to move between chapters.
-- **Make recap card** highlights your best three finishes. Change the name, choose a background, then copy the card or download a PNG.
+- **Make recap card** highlights your best three finishes. Choose the period and event type, change the name, choose a background, then copy the card or download a PNG.
 
 ![Season story showing 18 tournaments across nine cities in Canada and the United States](docs/story.png)
 
 ## Which events count?
 
-Recap covers the current calendar year of English-language One Piece Card Game events with at least one round played.
+Every One Piece Card Game event in your TCG+ history with at least one round played, unless it was canceled. Events are sorted into types by name:
 
-| Included | Excluded |
+| Major events | Other events |
 | --- | --- |
-| Regionals, Treasure Cups, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Locals, release events, store championships, store-level cups and battles, pre-regionals, online events and other side events |
+| Regionals, Treasure Cups, Extra Grand Battles (including Extra Regulation), Championship Finals, Last Chance Qualifiers, Flame-Flame Fruit Coliseum | Store Championships, store-level events, Pre-Regionals, release events, side events, online events, locals & other |
 
-Byes appear in your round history and do not affect your record or win rate. An event without a verified location still counts toward your results. See [map coverage and credits](MAP-DATA.md).
+Any name that isn't recognized goes to **Locals & other**.
+
+Byes appear in your round history and do not affect your record or win rate. An event without a verified location still counts toward your results. The map only has verified locations for major 2026 events. See [map coverage and credits](MAP-DATA.md).
 
 ## Common questions
 
@@ -72,14 +93,14 @@ Choose **Mark as dropped → Did not attend → Exclude event**. You can restore
 
 Choose a JPG, PNG or WebP in the card editor. The image is cropped to 16:9 and included in your exported card. It stays on your device. Choose **Reset** or reload the editor to restore the original artwork.
 
-## Support Recap
+## Support the original author
 
-Recap is free. If you enjoyed seeing your season come together, you can [buy me a coffee on Ko-fi](https://ko-fi.com/flxfps).
+Recap was created by flxwfps. If you enjoy it, you can [support the original author on Ko-fi](https://ko-fi.com/flxfps).
 
 ## Feedback
 
 Recap is an independent project and is not affiliated with Bandai. It uses an unofficial TCG+ API that may change without notice. Recap has not had an independent security audit.
 
-When [reporting a problem](https://github.com/flxwfps/Recap/issues/new), include your browser version, Recap version, and what happened. Keep account details, sign-in information, exports, and unredacted screenshots out of public issues.
+When [reporting a problem](https://github.com/jdanieel/FullRecapOPTCG/issues/new), include your browser version, Recap version, and what happened. Keep account details, sign-in information, exports, and unredacted screenshots out of public issues.
 
 [MIT License](LICENSE) · [Privacy](PRIVACY.md) · [Map data](MAP-DATA.md)

@@ -13,11 +13,12 @@ import {
   shortName
 } from '../lib/stats.js';
 import { getResults, onResultsChange, applyDrop, saveDrop, setAbsent } from '../lib/drops.js';
+import { ALL_TIME, formatDay as formatEventDate, periodSlug, periodTitle } from '../lib/period.js';
+import { mountPeriodPicker } from '../shared/period-picker.js';
 
 const TCGPLUS_URL = 'https://www.bandai-tcg-plus.com/';
 const CARD_URL = '../card/card.html';
 const SYNC_COOLDOWN_MS = 10 * 60 * 1000;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ARROW_STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const CSV_HEADER = [
   'Date',
@@ -106,11 +107,6 @@ function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
-function formatEventDate(iso) {
-  const [, month, day] = iso.split('-').map(Number);
-  return `${MONTHS[month - 1]} ${day}`;
-}
-
 function formatDay(iso) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
@@ -191,7 +187,7 @@ function downloadCsv() {
   if (!ui.shown.length) return;
   const blob = new Blob(['﻿', buildCsv(ui.shown)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const link = el('a', { href: url, download: `recap-${recapYear()}.csv` });
+  const link = el('a', { href: url, download: `recap-${periodSlug(period())}.csv` });
   document.body.append(link);
   link.click();
   link.remove();
@@ -202,8 +198,8 @@ function requestSync() {
   ext().runtime.sendMessage({ type: 'sync' });
 }
 
-function recapYear() {
-  return ui.recap?.year ?? new Date().getFullYear();
+function period() {
+  return ui.recap?.period ?? ALL_TIME;
 }
 
 function datedRows(events) {
@@ -250,7 +246,7 @@ function renderHeader(sync, events) {
   if (left > 0) ui.cooldownTimer = setTimeout(render, left + 100);
   view.exportCsv.disabled = ui.shown.length === 0;
   if (events.length) {
-    view.makeCard.setAttribute('href', CARD_URL);
+    view.makeCard.setAttribute('href', ui.type === 'all' ? CARD_URL : `${CARD_URL}?type=${ui.type}`);
     view.makeCard.removeAttribute('aria-disabled');
     view.makeCard.removeAttribute('role');
   } else {
@@ -318,7 +314,7 @@ function renderBanner(sync, hasEvents) {
   );
 }
 
-function renderProgress(sync, year) {
+function renderProgress(sync) {
   const syncing = sync.state === 'syncing';
   view.progress.hidden = !syncing;
   view.main.setAttribute('aria-busy', String(syncing));
@@ -327,7 +323,7 @@ function renderProgress(sync, year) {
   const total = sync.total ?? 0;
   setText(
     view.progressText,
-    total > 0 ? `Syncing your ${year} events… ${done} of ${total}` : `Syncing your ${year} events…`
+    total > 0 ? `Syncing your full history… ${done} of ${total}` : 'Syncing your full history…'
   );
   if (total > 0) {
     view.progressBar.setAttribute('aria-valuemax', String(total));
@@ -720,10 +716,11 @@ function renderAbsent(recap) {
   $('absent-rows').replaceChildren(...rows);
 }
 
+const updatePicker = mountPeriodPicker($('period'));
+
 function render() {
   const focusKey = document.activeElement?.dataset?.focusKey;
   const recap = ui.recap;
-  const year = recapYear();
   const events = recap?.events ?? [];
   const sync = recap?.sync ?? {};
   const syncing = sync.state === 'syncing';
@@ -733,16 +730,21 @@ function render() {
   const rows = sortRows(datedRows(list));
   ui.shown = rows.map((row) => row.event);
 
-  document.title = `Recap – your ${year} recap`;
-  setText(view.title, `Your ${year} recap`);
+  const title = periodTitle(period());
+  document.title = 'Recap – ' + title;
+  setText(view.title, title);
+  updatePicker({ period: period(), years: recap?.years ?? [] });
+  const skipped = sync.skipped ?? 0;
+  $('skipped').hidden = syncing || !skipped;
+  setText($('skipped'), `${plural(skipped, 'event')} couldn't be read from TCG+ on the last sync.`);
   renderHeader(sync, events);
-  renderBanner(sync, events.length > 0);
+  renderBanner(sync, recap?.totalEvents > 0);
   renderChips(keys);
-  renderProgress(sync, year);
+  renderProgress(sync);
 
-  view.skeleton.hidden = !(syncing && events.length === 0);
-  view.empty.hidden = syncing || events.length > 0;
-  setText(view.emptyText, `No eligible tournament results in ${year} yet.`);
+  view.skeleton.hidden = !(syncing && !recap?.totalEvents);
+  view.empty.hidden = events.length > 0 || (syncing && !recap?.totalEvents);
+  setText(view.emptyText, recap?.totalEvents ? 'No events in this period.' : 'No tournament results yet.');
   renderAbsent(recap);
   if (!events.length && recap?.absent?.length)
     setText(view.emptyText, 'All events are marked “Did not attend”. Restore them below.');

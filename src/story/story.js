@@ -1,6 +1,7 @@
 import { animateRing } from '../shared/ring.js';
 import { getResults, onResultsChange } from '../lib/drops.js';
 import { ordinal, TYPE_LABEL, winRate, formatPct, formatRecord } from '../lib/stats.js';
+import { periodLabel } from '../lib/period.js';
 import { season } from './model.js';
 import { drawMap } from './map.js';
 
@@ -183,7 +184,7 @@ function show(i) {
   $('#count').textContent = index + 1 + ' / ' + pages.length;
 }
 function update(recap) {
-  $('#season').textContent = [recap.playerName, recap.year].filter(Boolean).join(' · ');
+  $('#season').textContent = [recap.playerName, periodLabel(recap.period)].filter(Boolean).join(' · ');
   pages = recap.events.length ? chapters(recap.events) : [];
   $('footer').hidden = !pages.length;
   $('nav').replaceChildren(
@@ -200,7 +201,7 @@ function update(recap) {
     stopRing = null;
     $('article').replaceChildren(
       el('h1', 'No events yet.'),
-      el('p', 'Sync your results or restore an event in My stats.')
+      el('p', 'Sync your results, change the period or restore an event in My stats.')
     );
     return;
   }

@@ -1,12 +1,13 @@
 import { ext } from '../shared/extension.js';
 import { resolveVenue } from './venues.js';
 import { getRecap } from './store.js';
+import { getPeriod, inPeriod, PERIOD_KEY } from './period.js';
 
 const PREFIX = 'drop:';
 const ABSENT = 'absent:';
 
 function dropKey(recap, event, prefix = PREFIX) {
-  return prefix + JSON.stringify([recap.playerName, recap.year, event.id]);
+  return prefix + JSON.stringify([recap.playerName, event.id]);
 }
 
 export function applyDrop(original, last) {
@@ -28,8 +29,17 @@ export async function setAbsent(recap, event, absent) {
   await ext().storage.local.set({ [key]: true });
 }
 
+// Every page reads from here, so the period applies to stats, card, story and CSV.
 export async function getResults() {
-  const recap = await getRecap();
+  const [stored, period] = await Promise.all([getRecap(), getPeriod()]);
+  const years = [...new Set(stored.events.map((event) => event.date.slice(0, 4)))].sort().reverse();
+  const recap = {
+    ...stored,
+    events: stored.events.filter((event) => inPeriod(event, period)),
+    totalEvents: stored.events.length,
+    period,
+    years
+  };
   const keys = recap.events.map((event) => dropKey(recap, event));
   if (!keys.length) return { ...recap, absent: [] };
   const absentKeys = recap.events.map((event) => dropKey(recap, event, ABSENT));
@@ -50,7 +60,7 @@ export function onResultsChange(callback) {
     if (
       area !== 'local' ||
       !Object.keys(changes).some(
-        (key) => key === 'recap' || key.startsWith(PREFIX) || key.startsWith(ABSENT)
+        (key) => key === 'recap' || key === PERIOD_KEY || key.startsWith(PREFIX) || key.startsWith(ABSENT)
       )
     )
       return;

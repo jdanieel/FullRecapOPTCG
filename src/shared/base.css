@@ -235,3 +235,24 @@ a:hover {
 .popup .finishes small {
   font-size: 10px;
 }
+
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.period label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font: 600 13px var(--font-body);
+}
+.period :is(select, input) {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 14px var(--font-body);
+}

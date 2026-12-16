@@ -2,6 +2,7 @@ import { ext } from '../shared/extension.js';
 import { finishSummary } from '../shared/finishes.js';
 import { tally, winRate, formatPct, formatRecord, ordinal, shortName } from '../lib/stats.js';
 import { getResults, onResultsChange } from '../lib/drops.js';
+import { periodTitle } from '../lib/period.js';
 import { getSession, hasRecapData, SESSION_KEY } from '../lib/store.js';
 
 const TCGPLUS_URL = 'https://www.bandai-tcg-plus.com/';
@@ -18,6 +19,7 @@ const FAILURE_TEXT = {
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
+  year: 'numeric',
   timeZone: 'UTC'
 });
 
@@ -247,7 +249,7 @@ function newResults(events) {
   return el('section', { className: 'stack' }, children);
 }
 
-function statTiles(events, year) {
+function statTiles(events) {
   const t = tally(events);
   const tile = (value, label, valueClass) =>
     el('div', { className: 'tile' }, [
@@ -255,14 +257,13 @@ function statTiles(events, year) {
       el('div', { className: 'tile-label', text: label })
     ]);
   return el('div', { className: 'tiles' }, [
-    tile(formatPct(winRate(t)), `${year} win rate`, 'tile-value is-rate'),
-    tile(formatRecord(t), `${year} record`, 'tile-value')
+    tile(formatPct(winRate(t)), 'Win rate', 'tile-value is-rate'),
+    tile(formatRecord(t), 'Record', 'tile-value')
   ]);
 }
 
 function mountIdle() {
   const events = recap?.events ?? [];
-  const year = recap?.year ?? new Date().getFullYear();
   const syncNow = actionButton(
     events.length ? 'text-btn' : 'btn-primary',
     'Sync now',
@@ -274,7 +275,7 @@ function mountIdle() {
   const blocks = events.length
     ? [
         newResults(events),
-        statTiles(events, year),
+        statTiles(events),
         finishSummary(events),
         el('div', { className: 'stack' }, [
           el('div', { className: 'row' }, [
@@ -291,7 +292,15 @@ function mountIdle() {
           syncNow
         ]
       : [
-          el('p', { className: 'note', text: `No eligible tournament results in ${year} yet.` }),
+          el('p', {
+            className: 'note',
+            text: recap?.totalEvents
+              ? 'No events in the selected period. Change it in My stats.'
+              : 'No tournament results yet.'
+          }),
+          ...(recap?.totalEvents
+            ? [actionButton('btn-secondary', 'Open my stats', 'open-stats', () => send('openStats'))]
+            : []),
           syncNow
         ];
   return {
@@ -311,7 +320,7 @@ function mountIdle() {
         syncNow.removeAttribute('aria-describedby');
       }
       return {
-        title: `Your ${year} recap`,
+        title: periodTitle(recap.period),
         status: coolingDown
           ? `Up to date · Sync now available in ${Math.ceil(waitMs / 60000)} min`
           : lastSyncedText(lastSuccessMs),

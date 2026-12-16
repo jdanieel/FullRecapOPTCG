@@ -1,6 +1,6 @@
 import { ext } from './shared/extension.js';
 import { runSync } from './lib/sync.js';
-import { getRecap, setRecap, getSession, setSession, archiveRecap, hasRecapData } from './lib/store.js';
+import { getRecap, setRecap, getSession, setSession } from './lib/store.js';
 
 const SYNC_COOLDOWN_MS = 10 * 60 * 1000;
 const TCGPLUS_ORIGIN = 'https://www.bandai-tcg-plus.com';
@@ -48,13 +48,10 @@ async function startSync() {
       await markNeedsTcgplus();
       return { ok: false, reason: 'signed_out' };
     }
-    const year = new Date().getFullYear();
     const previous = await getRecap();
-    if (previous.year !== year && hasRecapData(previous)) await archiveRecap(previous);
     await setRecap({ sync: { state: 'syncing', done: 0, total: 0, error: null } });
     const result = await runSync({
       token: session.token,
-      year,
       previous,
       playerName: session.userName ?? previous.playerName,
       signal: controller.signal,

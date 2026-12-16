@@ -284,7 +284,7 @@
   table-layout: fixed;
 }
 .col-date {
-  width: 88px;
+  width: 124px;
 }
 .col-type {
   width: 180px;
@@ -934,6 +934,27 @@ th[aria-sort='ascending'] .sort-icon {
 }
 [data-format='flame_flame'] {
   --accent: #ff986f;
+}
+[data-format='store_championship'] {
+  --accent: #e6e07a;
+}
+[data-format='store_event'] {
+  --accent: #b5d67a;
+}
+[data-format='pre_regional'] {
+  --accent: #7fd3ee;
+}
+[data-format='release'] {
+  --accent: #e3a0e8;
+}
+[data-format='side_event'] {
+  --accent: #d1b193;
+}
+[data-format='online'] {
+  --accent: #9fa8ff;
+}
+[data-format='other'] {
+  --accent: #bfc4cc;
 }
 
 .chip[data-format]:not([data-format='all'])::before {

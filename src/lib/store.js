@@ -2,14 +2,14 @@ import { ext } from '../shared/extension.js';
 export const RECAP_KEY = 'recap';
 export const SESSION_KEY = 'tcgplusSession';
 
-export function defaultRecap(year = new Date().getFullYear()) {
+export function defaultRecap() {
   return {
     version: 1,
     playerName: null,
-    year,
     syncedAt: null,
     events: [],
-    sync: { state: 'idle', done: 0, total: 0, error: null, lastSuccessAt: null, keptCount: 0 }
+    emptyIds: [],
+    sync: { state: 'idle', done: 0, total: 0, error: null, lastSuccessAt: null, keptCount: 0, skipped: 0 }
   };
 }
 
@@ -47,21 +47,8 @@ export function setRecap(patch) {
   return write;
 }
 
-export function archiveKey(year) {
-  return `${RECAP_KEY}-${year}`;
-}
-
 export function hasRecapData(recap) {
   return (recap?.events?.length ?? 0) > 0 || Boolean(recap?.sync?.lastSuccessAt);
-}
-
-export async function archiveRecap(recap) {
-  await ext().storage.local.set({ [archiveKey(recap.year)]: recap });
-}
-
-export async function getArchivedRecap(year) {
-  const { [archiveKey(year)]: stored } = await ext().storage.local.get(archiveKey(year));
-  return stored ? withDefaults(stored) : null;
 }
 
 export function onRecapChange(callback) {

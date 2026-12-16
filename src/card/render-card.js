@@ -19,7 +19,14 @@ const CARD_TYPE = {
   championship_finals: 'Finals',
   extra_grand_battle: 'Grand Battle',
   lcq: 'LCQ',
-  flame_flame: 'Flame-Flame'
+  flame_flame: 'Flame-Flame',
+  store_championship: 'Store Champ.',
+  store_event: 'Store Event',
+  pre_regional: 'Pre-Regional',
+  release: 'Release',
+  side_event: 'Side Event',
+  online: 'Online',
+  other: 'Local / Other'
 };
 const headerCache = new WeakMap();
 const latestRequest = new WeakMap();
@@ -31,14 +38,14 @@ export async function renderCard(canvas, input) {
   await document.fonts?.ready;
   if (latestRequest.get(canvas) !== request) return false;
   const cached = headerCache.get(canvas);
-  if (cached && cached.events === input.events && cached.year === input.year && cached.background === input.background) {
+  if (cached && cached.events === input.events && cached.label === input.label && cached.background === input.background) {
     cached.drawHeading(card.heading);
     return true;
   }
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
   const drawHeading = drawCard(canvas.getContext('2d'), card, input.background);
-  headerCache.set(canvas, { events: input.events, year: input.year, background: input.background, drawHeading });
+  headerCache.set(canvas, { events: input.events, label: input.label, background: input.background, drawHeading });
   return true;
 }
 
@@ -57,18 +64,18 @@ export function describeCard(input) {
   return `${subject}: ${card.winRate} win rate, ${card.record} record over ${events}. ${finishes}.${bestText}`;
 }
 
-function cardModel({ playerName, year, events }) {
+function cardModel({ playerName, label, events }) {
   const played = (events ?? [])
     .filter((event) => event.rounds?.length > 0)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
   const totals = tally(played);
   const name = (playerName ?? '').trim();
-  const cardYear = year ?? (Number((played[0]?.date ?? '').slice(0, 4)) || new Date().getFullYear());
-  const recapTitle = `${cardYear} Recap`;
+  const recapTitle = `${label} Recap`;
   const eventCount = played.length;
   const record = formatRecord(totals);
   return {
     name,
+    label,
     recapTitle,
     heading: name || recapTitle,
     winRate: formatPct(winRate(totals)),
@@ -166,7 +173,7 @@ function drawCard(ctx, card, background) {
     box(x, y, 14, 14, 3, ink);
   box(68, 65, 8, 8, 1, '#0c0c0c');
   text('Recap', 92, 72, 34, 180);
-  text(card.recapTitle.slice(0, 4), 206, 71, 24, 120, muted);
+  text(card.label, 206, 71, 24, 950, muted);
   const games = card.rounds.flat().filter((r) => r !== 'B');
   ctx.save();
   ctx.translate(280, 354);
