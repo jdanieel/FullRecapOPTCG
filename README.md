@@ -11,6 +11,7 @@
 - **Every year** that TCG+ returns for your account, not only the current one.
 - **Period filter**: pick all time, a year or custom dates. Stats, card, season story, popup and CSV all follow it.
 - **Event type filter on the card.**
+- **Naruto quiz**: a just-for-fun "which character are you?" quiz in Portuguese, opened from My stats. Answers are not saved or sent.
 - An event that TCG+ can't return no longer stops the whole sync.
 
 The extension requests the same data from the same Bandai server, with the same browser permissions, as the original.
